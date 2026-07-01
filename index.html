@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skor Tahmin Ligi</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 20px;
+        }
+        h2 { text-align: center; color: #333; margin-top: 0; }
+        label { font-weight: bold; display: block; margin-top: 15px; color: #555; }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 6px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #10b981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.2s;
+        }
+        button:hover { background-color: #059669; }
+        .btn-secondary { background-color: #3b82f6; }
+        .btn-secondary:hover { background-color: #2563eb; }
+        .result-box {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #e0f2fe;
+            color: #0369a1;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+        }
+        .match-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            background: #f8fafc;
+        }
+        .match-date { font-size: 12px; color: #64748b; text-align: center; margin-bottom: 8px; }
+        .match-row { display: flex; justify-content: space-between; align-items: center; }
+        .team-name { font-weight: 600; width: 35%; color: #1e293b; }
+        .team-right { text-align: right; }
+        .score-inputs { display: flex; align-items: center; gap: 5px; width: 30%; justify-content: center; }
+        .score-inputs input { width: 45px; height: 40px; text-align: center; font-size: 18px; font-weight: bold; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .save-pred-btn { margin-top: 10px; padding: 6px; font-size: 12px; background-color: #475569; }
+        .finished-badge { font-size: 11px; background: #cbd5e1; color: #334155; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 5px; }
+        
+        /* Puan Durumu Tablosu Stili */
+        .leaderboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .leaderboard-table th, .leaderboard-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .leaderboard-table th { background-color: #f1f5f9; color: #475569; font-weight: bold; }
+        .leaderboard-table tr:hover { background-color: #f8fafc; }
+        .rank-badge { font-weight: bold; color: #1e293b; width: 30px; display: inline-block; }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="auth-box">
+        <h2>🏆 Skor Tahmin Ligi</h2>
+        <label for="reg-username">Kullanıcı Adı</label>
+        <input type="text" id="reg-username" placeholder="Örn: barış">
+        <label for="reg-password">4 Haneli Şifre</label>
+        <input type="password" id="reg-password" placeholder="Örn: 1905" maxlength="4">
+        <button onclick="register()">Giriş Yap / Kayıt Ol</button>
+        <div class="result-box" id="reg-result"></div>
+    </div>
+
+    <div class="container" id="choice-box" style="display: none;">
+        <h2>👋 Hoş Geldin!</h2>
+        <button onclick="showScreen('league-box')" class="btn-secondary">➕ Yeni Bir Lig Kur</button>
+        <button onclick="showScreen('join-box')" style="margin-top: 10px;">🔑 Bir Lige Katıl</button>
+        <button onclick="loadMatchesScreen()" style="background-color: #ef4444; margin-top: 10px;">📅 Fikstür & Tahmin Yap</button>
+        <button onclick="loadLeaderboardScreen()" style="background-color: #f59e0b; margin-top: 10px;">🥇 Puan Durumu / Sıralama</button>
+        <button onclick="showScreen('admin-box')" style="background-color: #6b7280; margin-top: 10px;">🛠️ Admin: Maç Ekle / Güncelle</button>
+    </div>
+
+    <div class="container" id="league-box" style="display: none;">
+        <h2>⚽ Yeni Lig Oluştur</h2>
+        <label for="league-name">Ligin Adı</label>
+        <input type="text" id="league-name" placeholder="Örn: Bizim Lig">
+        <button onclick="createLeague()">Ligi Kur</button>
+        <button onclick="showScreen('choice-box')" style="background-color: #9ca3af;">Geri Dön</button>
+        <div class="result-box" id="league-result"></div>
+    </div>
+
+    <div class="container" id="join-box" style="display: none;">
+        <h2>🔑 Lige Katıl</h2>
+        <label for="invite-code">Davet Kodu</label>
+        <input type="text" id="invite-code" placeholder="Örn: 2K22CD" maxlength="6" style="text-transform: uppercase;">
+        <button onclick="joinLeague()">Katıl</button>
+        <button onclick="showScreen('choice-box')" style="background-color: #9ca3af;">Geri Dön</button>
+        <div class="result-box" id="join-result"></div>
+    </div>
+
+    <div class="container" id="matches-box" style="display: none;">
+        <h2>📅 Maç Fikstürü</h2>
+        <div id="matches-list"></div>
+        <button onclick="showScreen('choice-box')" style="background-color: #9ca3af; margin-top: 20px;">Menüye Dön</button>
+    </div>
+
+    <div class="container" id="leaderboard-box" style="display: none;">
+        <h2>🥇 Genel Sıralama</h2>
+        <p style="text-align: center; font-size: 14px; color: #64748b;">Gruptaki güncel puan durumları</p>
+        
+        <table class="leaderboard-table">
+            <thead>
+                <tr>
+                    <th>Sıra</th>
+                    <th>Kullanıcı Adı</th>
+                    <th>Toplam Puan</th>
+                </tr>
+            </thead>
+            <tbody id="leaderboard-rows">
+                </tbody>
+        </table>
+
+        <button onclick="showScreen('choice-box')" style="background-color: #9ca3af; margin-top: 20px;">Menüye Dön</button>
+    </div>
+
+    <div class="container" id="admin-box" style="display: none;">
+        <h2>🛠️ Manuel Maç Yönetimi</h2>
+        
+        <div style="border: 1px solid #ddd; padding: 15px; border-radius: 8px; background: #fdfdfd;">
+            <h3 style="margin-top:0;">➕ Yeni Maç Ekle</h3>
+            <label>1. Takım (Ev Sahibi)</label>
+            <input type="text" id="admin-teamA" placeholder="Örn: Real Madrid">
+            <label>2. Takım (Deplasman)</label>
+            <input type="text" id="admin-teamB" placeholder="Örn: Barcelona">
+            <label>Maç Tarihi ve Saati</label>
+            <input type="datetime-local" id="admin-date">
+            <button onclick="addMatchManual()" style="background-color: #3b82f6;">Veritabanına Ekle</button>
+        </div>
+
+        <hr style="margin: 25px 0; border: 0; border-top: 1px dashed #ccc;">
+
+        <div>
+            <h3>🔄 Biten Maç Skorunu Gir</h3>
+            <div id="admin-matches-list"></div>
+        </div>
+
+        <button onclick="showScreen('choice-box')" style="background-color: #9ca3af; margin-top: 20px;">Menüye Dön</button>
+    </div>
+
+    <script>
+        let currentUserId = null;
+        let activeLeagueId = 1; // Varsayılan test ligi ID'si
+        const BASE_URL = 'http://localhost:3000/api';
+
+        function showScreen(screenId) {
+            document.getElementById('auth-box').style.display = 'none';
+            document.getElementById('choice-box').style.display = 'none';
+            document.getElementById('league-box').style.display = 'none';
+            document.getElementById('join-box').style.display = 'none';
+            document.getElementById('matches-box').style.display = 'none';
+            document.getElementById('leaderboard-box').style.display = 'none';
+            document.getElementById('admin-box').style.display = 'none';
+            
+            document.getElementById(screenId).style.display = 'block';
+            if(screenId === 'admin-box') loadAdminMatches();
+        }
+
+        // --- AUTH ---
+        async function register() {
+            const username = document.getElementById('reg-username').value;
+            const password = document.getElementById('reg-password').value;
+            if(!username || !password) return alert("Eksik alan bırakmayın!");
+
+            try {
+                const response = await fetch(`${BASE_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await response.json();
+                if (response.ok || data.error === "Bu kullanıcı adı zaten alınmış.") {
+                    login(username, password);
+                } else { alert(data.error); }
+            } catch (err) { alert("Bağlantı hatası!"); }
+        }
+
+        async function login(username, password) {
+            try {
+                const response = await fetch(`${BASE_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await response.json();
+                if(response.ok) {
+                    currentUserId = data.userId;
+                    showScreen('choice-box');
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        // --- LİG İŞLEMLERİ ---
+        async function createLeague() {
+            const league_name = document.getElementById('league-name').value;
+            const resBox = document.getElementById('league-result');
+            try {
+                const response = await fetch(`${BASE_URL}/leagues/create`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ league_name, created_by: currentUserId || 1 })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    activeLeagueId = data.league_id;
+                    resBox.style.display = 'block';
+                    resBox.innerHTML = `🎉 Lig Kuruldu!<br><strong>Kod:</strong> <span style="font-size:20px;color:#10b981;">${data.invite_code}</span>`;
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        async function joinLeague() {
+            const invite_code = document.getElementById('invite-code').value.toUpperCase();
+            try {
+                const response = await fetch(`${BASE_URL}/leagues/join`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ invite_code, user_id: currentUserId || 1 })
+                });
+                const data = await response.json();
+                if(response.ok) {
+                    if(data.league_id) activeLeagueId = data.league_id;
+                    alert("🎉 Lige katıldınız!");
+                } else { alert(data.error || "Hata oluştu."); }
+            } catch (err) { console.error(err); }
+        }
+
+        // --- FİKSTÜR VE TAHMİN ---
+        async function loadMatchesScreen() {
+            showScreen('matches-box');
+            const listContainer = document.getElementById('matches-list');
+            listContainer.innerHTML = "Yükleniyor...";
+
+            try {
+                const response = await fetch(`${BASE_URL}/matches-with-predictions/${currentUserId || 1}`);
+                const matches = await response.json();
+                listContainer.innerHTML = matches.length === 0 ? "Henüz maç eklenmemiş." : "";
+
+                matches.forEach(match => {
+                    const dateStr = new Date(match.match_date).toLocaleString('tr-TR', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' });
+                    const predA = match.predicted_a !== null ? match.predicted_a : "";
+                    const predB = match.predicted_b !== null ? match.predicted_b : "";
+                    const isDisabled = match.is_finished ? "disabled" : "";
+                    const finishedStatus = match.is_finished ? `<br><span class="finished-badge">MS: ${match.score_a}-${match.score_b}</span>` : "";
+
+                    listContainer.innerHTML += `
+                        <div class="match-card">
+                            <div class="match-date">${dateStr} ${finishedStatus}</div>
+                            <div class="match-row">
+                                <span class="team-name">${match.team_a}</span>
+                                <div class="score-inputs">
+                                    <input type="number" id="predA-${match.id}" value="${predA}" ${isDisabled}>
+                                    <span>-</span>
+                                    <input type="number" id="predB-${match.id}" value="${predB}" ${isDisabled}>
+                                </div>
+                                <span class="team-name team-right">${match.team_b}</span>
+                            </div>
+                            ${!match.is_finished ? `<button class="save-pred-btn" onclick="savePrediction(${match.id})">Tahmini Kaydet</button>` : ''}
+                        </div>
+                    `;
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        async function savePrediction(matchId) {
+            const predA = document.getElementById(`predA-${matchId}`).value;
+            const predB = document.getElementById(`predB-${matchId}`).value;
+            if(predA === "" || predB === "") return alert("Skor girin!");
+
+            try {
+                const response = await fetch(`${BASE_URL}/predictions`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: currentUserId || 1, match_id: matchId, predicted_a: parseInt(predA), predicted_b: parseInt(predB) })
+                });
+                if(response.ok) alert("Tahmin kaydedildi! ⚽");
+            } catch (err) { console.error(err); }
+        }
+
+        // --- LİDERLİK TABLOSU EKRANI ---
+        async function loadLeaderboardScreen() {
+            showScreen('leaderboard-box');
+            const tbody = document.getElementById('leaderboard-rows');
+            tbody.innerHTML = "<tr><td colspan='3' style='text-align:center;'>Sıralama yükleniyor...</td></tr>";
+
+            try {
+                const response = await fetch(`${BASE_URL}/leagues/${activeLeagueId}/leaderboard`);
+                const leaderboard = await response.json();
+                tbody.innerHTML = "";
+
+                if(leaderboard.length === 0) {
+                    tbody.innerHTML = "<tr><td colspan='3' style='text-align:center;'>Bu ligde henüz üye yok.</td></tr>";
+                    return;
+                }
+
+                leaderboard.forEach((user, index) => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><span class="rank-badge">#${index + 1}</span></td>
+                            <td><strong>${user.username}</strong></td>
+                            <td><span style="color:#10b981; font-weight:bold;">${user.total_score} Puan</span></td>
+                        </tr>
+                    `;
+                });
+            } catch (err) { 
+                console.error(err); 
+                tbody.innerHTML = "<tr><td colspan='3' style='text-align:center; color:red;'>Hata oluştu.</td></tr>";
+            }
+        }
+
+        // --- ADMİN İŞLEMLERİ ---
+        async function addMatchManual() {
+            const team_a = document.getElementById('admin-teamA').value;
+            const team_b = document.getElementById('admin-teamB').value;
+            const match_date = document.getElementById('admin-date').value;
+
+            if(!team_a || !team_b || !match_date) return alert("Tüm alanları doldurun!");
+
+            try {
+                const response = await fetch(`${BASE_URL}/admin/add-match`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ team_a, team_b, match_date })
+                });
+                if(response.ok) {
+                    alert("⚽ Maç başarıyla fikstüre eklendi!");
+                    document.getElementById('admin-teamA').value = "";
+                    document.getElementById('admin-teamB').value = "";
+                    loadAdminMatches();
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        async function loadAdminMatches() {
+            const container = document.getElementById('admin-matches-list');
+            container.innerHTML = "Maçlar yükleniyor...";
+            try {
+                const response = await fetch(`${BASE_URL}/matches-with-predictions/1`);
+                const matches = await response.json();
+                container.innerHTML = "";
+
+                const activeMatches = matches.filter(m => !m.is_finished);
+                if(activeMatches.length === 0) container.innerHTML = "Skor girilecek aktif maç yok.";
+
+                activeMatches.forEach(match => {
+                    container.innerHTML += `
+                        <div style="padding:10px; border-bottom:1px solid #eee; margin-top:10px;">
+                            <strong>${match.team_a} vs ${match.team_b}</strong>
+                            <div style="margin-top:5px;">
+                                <input type="number" id="finalA-${match.id}" placeholder="0" style="width:50px; padding:4px;">
+                                -
+                                <input type="number" id="finalB-${match.id}" placeholder="0" style="width:50px; padding:4px;">
+                                <button onclick="finishMatchManual(${match.id})" style="width:auto; padding:5px 10px; font-size:12px; margin:0 0 0 10px; background:#f59e0b;">Maçı Bitir</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        async function finishMatchManual(matchId) {
+            const score_a = document.getElementById(`finalA-${matchId}`).value;
+            const score_b = document.getElementById(`finalB-${matchId}`).value;
+            if(score_a === "" || score_b === "") return alert("Skorları tam girin!");
+
+            try {
+                const response = await fetch(`${BASE_URL}/admin/finish-match`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ match_id: matchId, score_a: parseInt(score_a), score_b: parseInt(score_b) })
+                });
+                if(response.ok) {
+                    alert("🏆 Maç sonuçlandırıldı! Puanlar dağıtıldı.");
+                    loadAdminMatches();
+                }
+            } catch (err) { console.error(err); }
+        }
+    </script>
+</body>
+</html>
